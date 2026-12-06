@@ -1,12 +1,21 @@
-# Privacy
+# Privacy — Gemfields Claim Viewer v0.5.29
 
-Gemfields Claim Viewer v0.5.17 stores cached research and viewed imagery, its bounded claims library, saved-claim bookmarks and local notes beneath `%LOCALAPPDATA%\QueenslandMiningClaimResearch`.
+## Local storage
 
-The reviewed v0.5.17 source contains no analytics or telemetry integration. Saved notes are not uploaded by the application.
+The app stores cached research, its bounded claims library, saved-claim bookmarks, notes, automatic notes backups and display/storage preferences under `%LOCALAPPDATA%\QueenslandMiningClaimResearch`.
 
-The application may load public map imagery when it starts. It makes read-only network requests for official data searches and refreshes, roads, imagery, the public aerial catalogue and optional zone overlays. The configured endpoints and attributions are documented in `docs/DATA_SOURCES.md`. Those public services receive normal request information such as the requesting IP address, request time and user agent.
+Viewed imagery uses the default `imagery-cache` subfolder or the dedicated imagery folder you select on another drive. Contours and geology have separate bounded local caches. Changing an imagery folder does not move saved notes or the claims library.
 
-Uninstalling the program intentionally retains the local-data folder. Users may back it up or remove it manually.
+Saved notes and backups are local, unencrypted files. The app does not upload saved notes. Uninstalling intentionally retains user data and any selected imagery folder. Back up important notes separately; cache cleanup and note removal are different actions.
 
-This statement reflects the v0.5.17 source reviewed on 23 November 2026 and must be reviewed if telemetry, cloud synchronisation, accounts, payments or additional services are introduced.
+## Network requests
 
+The app may load public imagery at startup. Read-only requests to configured official services support claim searches/refreshes, imagery, aerial-year checks, source identification, roads, zones, contours and surface geology. They may include authority numbers, map extents and map coordinates being checked. Service operators receive ordinary request information such as IP address, request time and user agent. Source names and endpoints are in the [data-source register](docs/DATA_SOURCES.md).
+
+Geology point details query the official source even if the displayed map is cached. Original geological mapping dates are independent of imagery capture dates. Opening an official report/viewer link uses the user's browser and that site's own policies.
+
+## Accounts and telemetry
+
+No accounts, Supabase backend, cloud synchronisation, payment integration or analytics/telemetry integration were added in the reviewed v0.5.29 source. Official public holder names, including application holders, remain displayed where returned; no name-redaction feature was added in this release.
+
+This statement describes v0.5.29, reviewed for the 6 December 2026 public release. It must be reviewed if accounts, telemetry, cloud sync, payments or additional external services are introduced. Do not include private notes, personal information or credentials in public issue reports.

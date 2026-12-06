@@ -2,6 +2,18 @@
 
 Access review date: 27/09/2026 (Australia/Brisbane)
 
+## Terrain contours (service checked 04/12/2026, Australia/Brisbane)
+
+- Official service: <https://spatial-gis.information.qld.gov.au/arcgis/rest/services/Elevation/Contours/MapServer>.
+- Layers 10, 20 and 30 publish 10 m generalised contours and 5 m / 1 m LiDAR contours respectively. Finer coverage is not statewide.
+- Live requests near Rubyvale returned real PNG contour pixels at all three intervals. Queries of the official Tomahawk Creek fossicking-area extent and a small Mount Hoy vicinity returned 10 m lines but no 5 m or 1 m lines in the checked service layers. This is a location-specific service observation, not a statement about all elevation datasets.
+- In the app, Auto selects an interval by map scale and falls back to coarser intervals when no finer lines are returned. Manual interval choices never silently substitute another interval. A count of zero does not establish complete coverage or flat terrain.
+- Exports use the returned WGS84 extent to georeference the transparent PNG. Nominal export DPI can be adjusted for the source layer's scale visibility while retaining the geographic extent and normalised pixel styling. No source elevation geometry is altered and no new detail is invented.
+- Contours are separate from imagery capture dates and tenure dates. Elevation is in metres AHD; contour spacing is not an accuracy statement. Generalised contours are for cartographic/visual use, not precision surveying or engineering.
+- A separate bounded 128 MB exact-view cache under the app-data `contour-cache` folder reuses fresh overlays for 30 days. Older fallback views are labelled; uncached views need internet access. The imagery folder, claims library and notes are not used for this cache.
+- Attribution: © State of Queensland (Department of Natural Resources and Mines, Manufacturing and Regional and Rural Development), 2026. The official service item lists CC BY 4.0: <https://spatial-gis.information.qld.gov.au/arcgis/rest/services/Elevation/Contours/MapServer/info/iteminfo>.
+- API reference for dynamic styling and returned export extent: <https://developers.arcgis.com/rest/services-reference/enterprise/export-map/>.
+
 This register records the official source decision for the MVP and the sources selected for later phases. The application does not scrape government pages.
 
 ## 1. Current mining and exploration tenure series
@@ -90,6 +102,22 @@ The road layer is cartographic context. It is not a navigable routing network an
 
 ## 4. Queensland Government aerial catalogue and mixed imagery basemap — implemented
 
+### Geographic tile cache (v0.5.24)
+
+App-owned fixed cells use the same ImageServer `exportImage` API and EPSG:4326 projection, not a new imagery provider or bulk native-basemap download. Each tile has 512 logical pixels plus a one-pixel gutter per side (514 x 514 exports). Keys include grid version/address, service, selected project/year and mosaic policy, not viewport dimensions or claim centre. Same-year catalogue lookup is per fixed tile. Raster IDs, dates/types and project metadata are retained; SHA-256 checks reject damaged tile bytes. Dated aerials retain PNG alpha; the mixed basemap retains JPEG with PNG fallback.
+
+Basemap tile-centre metadata does not establish every pixel's date/type. Optional point identification uses the actual displayed source/mosaic and labels uncertainty and 2017 satellite fallback. Same-year lookup failures remain selected-project-only, never an undisclosed other year. Optional mixed-date gap tiles are suspended during aerial-year comparison.
+
+At most 64 tiles are planned per layer/view, with two shared active source jobs. From v0.5.27, fresh disk-cache reads bypass the source-job queue; obsolete jobs are cancelled once no map still needs them, while shared jobs remain. Already completed or cancellation-ignoring transports can finish late without repainting a superseded frame. Shared encoded memory is bounded to 32 MiB and decoded bitmaps to 128 MiB, in addition to active view/tone-adjustment references. Tiles share the selected imagery folder and ceiling with legacy exports. Freshness remains seven days for mixed basemap and one year for dated aerials, with older matching entries as a labelled service-failure fallback. No region or zoom pyramid is preloaded. Whole-view compatibility remains available. Confirmed fresh-start cleanup targets only recognized legacy image/metadata pairs, not the entire directory.
+
+### Services and coverage
+
+From v0.5.26, tile planning targets physical display pixels rather than limiting a whole tiled view to one export's dimensions. Standard 514-pixel and adaptive dense 1026-pixel exports remain within the same service limits, with separate variant keys, at most 64 tiles/layer and two active jobs. Existing standard cache identities are retained. The source-detail notice uses the service's published field domains, verified 4 December 2026: res_type 1 = Ground Surface Distance; res_unit 1 = mm, 2 = cm, 3 = m (code 4 is seconds, not a ground-pixel unit). The Rubyvale 2020 project 5260 publishes value 20, unit 2, type 1, i.e. 0.2 m. Units/types outside the verified set remain unknown. See the [aerial service metadata](https://spatial-img.information.qld.gov.au/arcgis/rest/services/TimeSeries/AerialOrtho_AllUsers/ImageServer?f=pjson).
+
+The notice compares approximate ground distance per physical screen pixel with the finest confirmed candidate source resolution, with a 1.5 screen-pixels/source-pixel threshold. Any unknown mosaic candidate prevents a definite source-limit claim. Basemap reference metadata is scoped to its sampled tile/view centre and requires a service-reported visible contributor to establish a limit; it is not a whole-tile guarantee. Alpha selects the displayed image layer, and comparison halves are sampled independently. Resolution metadata is retained with cached images but may become outdated; missing older fields do not force a redownload. Optical sharpness, positional accuracy and cadastral precision are not inferred.
+
+From v0.5.25, Check aerial years here explicitly queries the same public aerial catalogue at the visible map centre while browsing (or after panning), without requiring a selected claim. Selecting a claim retains the automatic claim-centre lookup. The toolbar label states which scope applies. Panning alone does not refresh the year list. Catalogue calls have a 20-second timeout; errors and empty results retain an actionable basemap/retry choice. Point coverage never establishes whole-view coverage or newer imagery everywhere. Brightness/contrast persistence is local display metadata only; it does not edit cached source pixels or contact the service.
+
 - Public aerial catalogue: <https://spatial-img.information.qld.gov.au/arcgis/rest/services/TimeSeries/AerialOrtho_AllUsers/ImageServer>.
 - Mixed state basemap: <https://spatial-img.information.qld.gov.au/arcgis/rest/services/Basemaps/LatestStateProgram_AllUsers/ImageServer>.
 - Service type: ArcGIS ImageServer. The app queries the public aerial catalogue by the selected claim's centre point and filters to aerial `product_type` 3 or 4. It offers only the years returned there. A selected year exports the specific public aerial raster using `esriMosaicLockRaster`. One public project is chosen per year; this does **not** assert coverage across the whole visible map.
@@ -131,6 +159,17 @@ The road layer is cartographic context. It is not a navigable routing network an
 - Datasets advertised by the official portal include geological mapping, mineral occurrences, boreholes, geochemistry, geophysics, maps, publications, and open-file company statutory reports.
 - License/authentication: dataset-specific metadata and licence must be read from each returned package; the portal is publicly searchable without registration. No authentication is assumed by the planned read-only provider.
 - MVP status: not yet used. Phase 3 will implement a provider that searches claim number, locality, bounding box, and relevant report vocabularies, then displays links without downloading large reports automatically.
+
+## 7a. Detailed surface geology — implemented v0.5.29
+
+- Source: <https://spatial-gis.information.qld.gov.au/arcgis/rest/services/GeoscientificInformation/GeologyDetailed/MapServer>, surface layer **15** only; the `Detailed 1:100k` group. No state-geology, solid-geology or structural-layer fallback.
+- Public ArcGIS REST operations: layer metadata for official unique-value colours; envelope query for distinct visible units; transparent PNG32 map export with labels disabled; point query for unit descriptions. Both request and output coordinates explicitly use 4326. The actual returned image extent is honoured because the service may adjust aspect ratio.
+- Unit attributes: `keysurface`, `ru_name`, `map_symbol`, `lith_summ`, `dom_rock`, `age`, `legend`. A transfer-limited legend is labelled incomplete; a transfer-limited point response is rejected rather than assigning a unit.
+- Attribution: © State of Queensland (Department of Natural Resources and Mines, Manufacturing, and Regional and Rural Development), 2026, as reported by the service. The app does not claim ownership of geology data or apply a new licence to it.
+- Scale/coverage: regional geological interpretation, not surveyed boundaries, gemstone prospectivity or a map of sapphire-bearing wash. Geology source dates are independent of aerial capture years. Empty/transparent images do not establish absence of a rock unit or resources. No coverage inference from adjacent mapping.
+- Storage: separate `surface-geology-cache` under local app data, 128 MB ceiling, 30-day fresh exact-view images and corresponding legend, with checksums covering image bytes, georeferencing and attributes. Older exact views are labelled on service failure. No statewide dataset, offline point-query guarantee or bulk download is included. Existing image/contour caches and user stores are untouched.
+- Engineering references: [Export Map](https://developers.arcgis.com/rest/services-reference/enterprise/export-map/) (`imageSR`, `bboxSR`, returned extent, PNG transparency and dynamic `showLabels`); [Query](https://developers.arcgis.com/rest/services-reference/enterprise/query-map-service-dynamic-layer/) (spatial filtering, distinct attribute rows and transfer limits). Official dynamic-layer examples permit disabling labels while retaining the source renderer.
+- Verification: controlled provider/cache/UI regressions plus a bounded live check at 147.7°E, 23.42°S near Rubyvale. The live sample returned TQa / ALLUVIUM and six visible units with source colours. This is not verification of every Gemfields locality.
 
 ## 8. GeoResGlobe and authority reports — official reference links, not application APIs
 
